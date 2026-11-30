@@ -16,3 +16,6 @@ public/api/data/*.csv
 
 # Clave de la hoja de Google del sorteo
 public/api/sheets-config.php
+
+# Clave de los accesos a los brochures (se genera en el servidor)
+public/api/data/.banco-secreto

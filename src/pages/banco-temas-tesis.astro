@@ -5,6 +5,10 @@
 import Layout from "../layouts/Layout.astro";
 import { Icon } from "astro-icon/components";
 import banco from "../data/banco-temas.json";
+import brochures from "../data/brochures.json";
+
+const API = "https://tesis-ia.com";
+const fichas = brochures as Record<string, { paginas: number; mb: number; ancho: number; alto: number }>;
 
 const num = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, n >= 10000 ? " " : "");
 const pct = (n: number) => Math.round((n / banco.total) * 100);
@@ -13,20 +17,26 @@ const alcance = [
   { k: "Latam", n: banco.impacto.Latam, c: "bg-blue-400" },
   { k: "Global", n: banco.impacto.Global, c: "bg-slate-300" },
 ];
-// POR CONFIRMAR: número del chatbot de Hispano Tech (mismo valor en scripts/banco-temas/generar_pdfs.py)
-const CHATBOT = { texto: "+51 992 005 096", link: "https://wa.me/51992005096" };
+// Número del chatbot de Hispano Tech (el mismo que muestran los brochures)
+const CHATBOT = { texto: "+51 974 365 814", link: "https://wa.me/51974365814" };
+const AREAS = [
+  { id: "negocios", nombre: "Negocios", icono: "lucide:briefcase-business", slugs: ["administracion", "contabilidad", "marketing-negocios-internacionales"] },
+  { id: "ingenieria", nombre: "Ingeniería", icono: "lucide:hard-hat", slugs: ["ingenieria-civil", "ingenieria-industrial", "ingenieria-sistemas", "ingenieria-ambiental"] },
+  { id: "salud", nombre: "Salud", icono: "lucide:heart-pulse", slugs: ["psicologia", "medicina-humana", "enfermeria"] },
+  { id: "sociales", nombre: "Sociales y Educación", icono: "lucide:scale", slugs: ["derecho", "educacion", "ciencias-comunicacion"] },
+];
+const areaDe = (slug: string) => AREAS.find((a) => a.slugs.includes(slug))!;
 const SITUACIONES = ["En cero, recién iniciando", "Plan de tesis aprobado", "Plan aprobado y avanzando el informe", "Levantamiento de observaciones"];
-const ACCESO: Record<string, string> = { bajo: "Datos de acceso fácil", medio: "Datos de acceso medio", alto: "Datos de acceso difícil" };
 const f = banco.ficha;
 const lista = (s: string) => s.split(";").map((x) => x.trim()).filter(Boolean);
 const campos = [
   ["lucide:variable", "Variables"], ["lucide:compass", "Enfoque metodológico"], ["lucide:target", "Objetivo general"], ["lucide:list-checks", "Objetivos específicos"],
-  ["lucide:flask-conical", "Metodología"], ["lucide:database", "Datos"], ["lucide:cpu", "Procesamiento"], ["lucide:globe", "Alcance y acceso"],
+  ["lucide:flask-conical", "Metodología"], ["lucide:database", "Datos"], ["lucide:cpu", "Procesamiento"], ["lucide:globe", "Impacto"],
 ];
 const pasos = [
   ["Elige tu carrera", "Hay 13 carreras, con 100 temas cada una."],
   ["Completa el formulario", "Son cinco datos. No pedimos DNI."],
-  ["Descarga tu PDF", "Se descarga al instante con los 100 temas de tu carrera."],
+  ["Abre tu brochure", "Míralo en línea o descárgalo en PDF, con los 100 temas de tu carrera."],
 ];
 const usos = [
   ["icono-idea", 240, 353, "No tienes tema", "Recorre las categorías de tu carrera y descarta rápido."],
@@ -34,10 +44,10 @@ const usos = [
   ["icono-plan", 240, 307, "Vas a armar tu plan", "Parte de variables, objetivos y metodología ya planteados."],
 ] as const;
 const faqs = [
-  ["¿Cómo recibo el banco?", "Al enviar el formulario se descarga un PDF con los 100 temas de tu carrera, cada uno con su ficha."],
+  ["¿Cómo recibo el banco?", "Completa el formulario una sola vez. Después puedes ver en línea o descargar el brochure en PDF de tu carrera, y también los de las demás."],
   ["¿Puedo usar un tema tal como está?", "Úsalo como punto de partida. Antes de presentarlo, revisa que no se haya investigado ya, adáptalo a tu contexto y consúltalo con tu asesor."],
   ["¿Los temas están aprobados por mi universidad?", "No. Cada universidad tiene sus líneas de investigación y su propio proceso de aprobación."],
-  ["¿Todos los temas traen la ficha completa?", `${num(banco.completos)} de ${num(banco.total)} la traen completa. El resto, de Ingeniería Civil e Ingeniería Industrial, incluye menos campos.`],
+  ["¿Todos los temas traen la ficha completa?", "Casi todos. Solo 20 temas de Ingeniería Industrial incluyen menos campos."],
   ["¿Cómo se armó el banco?", "Las propuestas se generaron con inteligencia artificial a partir de tendencias estimadas por carrera."],
   ["¿Puedo recibir ayuda para desarrollar mi tema?", `Sí. Escríbenos por WhatsApp al ${CHATBOT.texto}.`],
 ];
@@ -89,8 +99,8 @@ const h2 = "font-display text-3xl font-bold leading-tight tracking-tight text-[#
           </div>
         </div>
 
-        <form data-banco data-api="https://tesis-ia.com" id="descargar" novalidate class="entrada scroll-mt-32 rounded-[28px] bg-white p-6 text-slate-900 shadow-2xl shadow-black/40 ring-1 ring-white/10 dark:bg-slate-800 md:p-8" style="--d:200ms">
-          <p class="font-display text-2xl font-bold text-[#0B1D3A] dark:text-white">Descarga los temas de tu carrera</p>
+        <form data-banco data-api={API} id="descargar" novalidate class="entrada scroll-mt-32 rounded-[28px] bg-white p-6 text-slate-900 shadow-2xl shadow-black/40 ring-1 ring-white/10 dark:bg-slate-800 md:p-8" style="--d:200ms">
+          <p class="font-display text-2xl font-bold text-[#0B1D3A] dark:text-white">Regístrate y abre tu brochure</p>
           <div class="mt-5 space-y-4">
             <div><label for="b-carrera" class={label}>Carrera</label>
               <select id="b-carrera" name="carrera" required class={input}><option value="">Selecciona</option>{banco.carreras.map((c) => <option value={c.slug}>{c.nombre}</option>)}</select></div>
@@ -104,19 +114,95 @@ const h2 = "font-display text-3xl font-bold leading-tight tracking-tight text-[#
             <label class="flex gap-3"><input type="checkbox" name="privacidad" required class="mt-0.5 h-4 w-4 shrink-0 accent-amber-500" /><span>Autorizo el uso de mis datos para recibir el banco, según la <a href="/privacidad/" class="font-semibold text-[#1e3a8a] underline dark:text-amber-300">política de privacidad</a>.</span></label>
             <label class="flex gap-3"><input type="checkbox" name="promos" class="mt-0.5 h-4 w-4 shrink-0 accent-amber-500" /><span><strong>Opcional.</strong> Acepto recibir información de cursos y servicios. Puedo retirar mi consentimiento cuando quiera.</span></label>
           </div>
-          <button type="submit" class="brillo-boton mt-5 w-full rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-6 py-3.5 font-display text-sm font-bold uppercase tracking-wide text-[#0B1D3A] shadow-lg shadow-amber-500/30 transition hover:-translate-y-0.5 hover:shadow-amber-500/50 disabled:opacity-70">Descargar mis 100 temas en PDF</button>
+          <button type="submit" class="brillo-boton mt-5 w-full rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-6 py-3.5 font-display text-sm font-bold uppercase tracking-wide text-[#0B1D3A] shadow-lg shadow-amber-500/30 transition hover:-translate-y-0.5 hover:shadow-amber-500/50 disabled:opacity-70">Quiero ver mi brochure</button>
           <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px]" />
+          <p data-pendiente class="mt-3 hidden rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900"></p>
           <p data-estado role="status" aria-live="polite" class="mt-3 hidden rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-700"></p>
         </form>
-        <div id="gracias" tabindex="-1" class="hidden rounded-[28px] bg-white p-8 text-center text-slate-900 shadow-2xl dark:bg-slate-800 dark:text-white">
-          <Icon name="lucide:file-down" class="mx-auto h-14 w-14 text-emerald-600" />
-          <p class="mt-4 font-display text-2xl font-bold">Tu descarga empezó</p>
-          <p class="mt-2 text-slate-600 dark:text-slate-300">Es el banco de <strong data-carrera></strong>. Si no se descargó, usa el botón.</p>
-          <a data-descarga class="mt-5 inline-flex items-center gap-2 rounded-full bg-amber-400 px-6 py-3 text-sm font-bold text-[#0B1D3A] hover:bg-amber-300"><Icon name="lucide:download" class="h-4 w-4" /> Descargar de nuevo</a>
-          <p class="mt-6 text-sm text-slate-600 dark:text-slate-300">¿Quieres ayuda con tu tema? <a href={CHATBOT.link} target="_blank" rel="noopener" class="font-bold text-emerald-700 underline dark:text-emerald-400">Escríbenos por WhatsApp</a></p>
+        <div id="gracias" tabindex="-1" class="hidden scroll-mt-32 rounded-[28px] bg-white p-8 text-center text-slate-900 shadow-2xl dark:bg-slate-800 dark:text-white">
+          <Icon name="lucide:circle-check" class="mx-auto h-14 w-14 text-emerald-600" />
+          <p class="mt-4 font-display text-2xl font-bold">¡Listo! Tu brochure está disponible</p>
+          <p class="mt-2 text-slate-600 dark:text-slate-300">Temas de <strong data-carrera></strong></p>
+          <div class="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
+            <a data-ver target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 rounded-full bg-[#0B1D3A] px-6 py-3 text-sm font-bold text-white hover:bg-[#1e3a8a] dark:bg-slate-600"><Icon name="lucide:eye" class="h-4 w-4" /> Ver brochure</a>
+            <a data-bajar class="inline-flex items-center justify-center gap-2 rounded-full bg-amber-400 px-6 py-3 text-sm font-bold text-[#0B1D3A] hover:bg-amber-300"><Icon name="lucide:download" class="h-4 w-4" /> Descargar PDF</a>
+          </div>
+          <a href="#brochures" class="mt-5 inline-block text-sm font-bold text-[#1e3a8a] underline dark:text-amber-300">Ver brochures de otras carreras</a>
+          <p class="mt-5 text-sm text-slate-600 dark:text-slate-300">¿Quieres ayuda con tu tema? <a href={CHATBOT.link} target="_blank" rel="noopener" class="font-bold text-emerald-700 underline dark:text-emerald-400">Escríbenos por WhatsApp</a></p>
         </div>
       </div>
     </section>
+
+    <!-- Brochures por carrera -->
+    <section id="brochures" class="scroll-mt-28 bg-[#fffbeb] py-16 dark:bg-slate-900 md:py-20">
+      <div class="mx-auto max-w-7xl px-6">
+        <h2 class:list={[h2, "reveal"]}>Brochures de temas por carrera</h2>
+        <p class="reveal mt-3 max-w-2xl text-lg text-slate-600 dark:text-slate-300">Filtra tu carrera y abre su brochure: puedes verlo en línea o descargarlo en PDF.</p>
+        <p data-acceso class="mt-3 hidden items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400"><Icon name="lucide:circle-check" class="h-5 w-5" /> Ya estás registrado: abre cualquier brochure.</p>
+        <div class="reveal mt-8 rounded-3xl border border-slate-200 bg-white p-3 shadow-lg shadow-amber-900/5 dark:border-slate-700 dark:bg-slate-800 sm:p-4">
+          <div class="flex flex-col gap-3 xl:flex-row xl:items-center">
+            <div class="relative xl:w-[360px] xl:shrink-0">
+              <Icon name="lucide:search" class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+              <label for="b-buscar" class="sr-only">Buscar por carrera o línea de investigación</label>
+              <input id="b-buscar" type="search" data-buscar autocomplete="off" placeholder="Busca tu carrera o tema" class="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pl-12 pr-4 text-[15px] text-slate-900 outline-none transition focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-300/30 dark:border-slate-600 dark:bg-slate-900 dark:text-white" />
+            </div>
+            <div role="group" aria-label="Filtrar por área" class="flex gap-1 overflow-x-auto rounded-2xl bg-slate-100 p-1 dark:bg-slate-900 xl:flex-1">
+              {[{ id: "", nombre: "Todas", icono: "lucide:layout-grid", slugs: banco.carreras.map((c) => c.slug) }, ...AREAS].map((a, i) => (
+                <button type="button" data-area-filtro={a.id} aria-pressed={i === 0 ? "true" : "false"} class="group/f inline-flex shrink-0 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:text-[#0B1D3A] aria-pressed:bg-[#0B1D3A] aria-pressed:text-white aria-pressed:shadow-md dark:text-slate-300 dark:hover:text-white dark:aria-pressed:bg-amber-400 dark:aria-pressed:text-[#0B1D3A]">
+                  <Icon name={a.icono} class="h-4 w-4" />{a.nombre}
+                  <span class="rounded-full bg-white px-1.5 py-0.5 text-[11px] font-bold leading-none text-slate-500 group-aria-pressed/f:bg-amber-400 group-aria-pressed/f:text-[#0B1D3A] dark:bg-slate-800 dark:text-slate-300 dark:group-aria-pressed/f:bg-[#0B1D3A] dark:group-aria-pressed/f:text-white">{a.slugs.length}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div class="mt-4 flex min-h-6 items-center justify-between gap-4 text-sm text-slate-600 dark:text-slate-400">
+          <p data-contador aria-live="polite">Mostrando {banco.carreras.length} brochures</p>
+          <button type="button" data-limpiar hidden class="inline-flex items-center gap-1 font-semibold text-[#1e3a8a] hover:underline dark:text-amber-300"><Icon name="lucide:x" class="h-4 w-4" /> Limpiar filtros</button>
+        </div>
+        <ul class="mt-4 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+          {banco.carreras.map((c) => (
+            <li data-brochure={c.slug} data-area={areaDe(c.slug).id} data-nombre={c.nombre} data-categorias={c.categorias.join("|")} class="brochure group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1.5 hover:shadow-xl dark:border-slate-700 dark:bg-slate-800">
+              <div class="relative overflow-hidden bg-[#0B1D3A]">
+                <span class="absolute left-2 top-2 z-10 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0B1D3A] shadow">{areaDe(c.slug).nombre}</span>
+                <img src={`/banco/portadas/${c.slug}.webp`} width={fichas[c.slug].ancho} height={fichas[c.slug].alto} loading="lazy" decoding="async" alt={`Portada del brochure de temas de tesis de ${c.nombre}`} class="aspect-[480/679] w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
+              </div>
+              <div class="flex flex-1 flex-col p-3 sm:p-4">
+                <h3 class="font-display text-sm font-bold leading-snug text-[#0B1D3A] sm:text-base dark:text-white">{c.nombre}</h3>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{c.temas} temas · {fichas[c.slug].paginas} páginas · {fichas[c.slug].mb} MB</p>
+                <p data-coincide hidden class="mt-2 line-clamp-2 rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"></p>
+                <div class="mt-auto grid gap-2 pt-3 xl:grid-cols-2">
+                  <a href="#descargar" data-abrir="ver" data-slug={c.slug} aria-label={`Ver brochure de ${c.nombre}`} class="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#0B1D3A] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#1e3a8a] sm:text-sm dark:bg-slate-600"><Icon name="lucide:eye" class="h-4 w-4" /> Ver</a>
+                  <a href="#descargar" data-abrir="descargar" data-slug={c.slug} aria-label={`Descargar brochure de ${c.nombre}`} class="inline-flex items-center justify-center gap-1.5 rounded-full bg-amber-400 px-3 py-2 text-xs font-bold text-[#0B1D3A] transition hover:bg-amber-300 sm:text-sm"><Icon name="lucide:download" class="h-4 w-4" /> Descargar</a>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div data-vacio hidden class="mt-4 rounded-3xl border-2 border-dashed border-slate-300 px-6 py-14 text-center dark:border-slate-700">
+          <Icon name="lucide:search-x" class="mx-auto h-10 w-10 text-slate-400" />
+          <p class="mt-3 font-display text-lg font-bold text-[#0B1D3A] dark:text-white">No encontramos brochures con esa búsqueda</p>
+          <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Prueba con el nombre de tu carrera o limpia los filtros.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visor del brochure -->
+    <dialog data-visor aria-labelledby="visor-titulo" class="m-auto h-[92vh] w-[min(1100px,94vw)] max-w-none overflow-hidden rounded-3xl bg-white p-0 shadow-2xl backdrop:bg-[#050d22]/80 backdrop:backdrop-blur-sm dark:bg-slate-900">
+      <div class="flex h-full flex-col">
+        <div class="flex items-center gap-3 bg-[#0B1D3A] px-5 py-3 text-white">
+          <Icon name="lucide:book-open" class="h-5 w-5 shrink-0 text-amber-300" />
+          <p id="visor-titulo" class="min-w-0 flex-1 truncate font-display font-bold"></p>
+          <a data-visor-pestana target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-full border border-white/25 px-4 py-2 text-xs font-bold hover:bg-white/10"><Icon name="lucide:external-link" class="h-4 w-4" /> Otra pestaña</a>
+          <a data-visor-bajar class="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-4 py-2 text-xs font-bold text-[#0B1D3A] hover:bg-amber-300"><Icon name="lucide:download" class="h-4 w-4" /> Descargar</a>
+          <button type="button" data-visor-cerrar aria-label="Cerrar" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"><Icon name="lucide:x" class="h-5 w-5" /></button>
+        </div>
+        <div class="relative flex-1 bg-slate-200 dark:bg-slate-800">
+          <p class="absolute inset-0 flex items-center justify-center text-sm text-slate-600 dark:text-slate-300">Cargando brochure…</p>
+          <iframe data-visor-marco title="Brochure en PDF" class="relative h-full w-full border-0"></iframe>
+        </div>
+      </div>
+    </dialog>
 
     <!-- 2. Cifras -->
     <section id="cifras" class="bg-white py-14 dark:bg-slate-950">
@@ -159,7 +245,7 @@ const h2 = "font-display text-3xl font-bold leading-tight tracking-tight text-[#
                     <li class="tema p-5 transition hover:bg-amber-50/60 dark:hover:bg-slate-700/40" style={`--d:${k * 70}ms`}>
                       <p class="text-sm text-slate-600 dark:text-slate-400">{t.categoria}</p>
                       <p class="mt-1 font-display text-lg font-bold leading-snug text-[#0B1D3A] dark:text-white">{t.titulo}</p>
-                      <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium text-slate-700 dark:text-slate-300"><span class="inline-flex items-center gap-1.5"><Icon name="lucide:globe" class="h-4 w-4 text-amber-600" />{t.impacto}</span><span class="inline-flex items-center gap-1.5"><Icon name="lucide:database" class="h-4 w-4 text-amber-600" />{ACCESO[t.acceso]}</span></p>
+                      <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium text-slate-700 dark:text-slate-300"><span class="inline-flex items-center gap-1.5"><Icon name="lucide:globe" class="h-4 w-4 text-amber-600" />{t.impacto}</span></p>
                     </li>
                   ))}
                 </ul>
@@ -247,7 +333,7 @@ const h2 = "font-display text-3xl font-bold leading-tight tracking-tight text-[#
     <section id="cierre-banco" class="bg-gradient-to-r from-[#1e3a8a] to-[#0B1D3A] py-16 text-white">
       <div class="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-6 md:flex-row md:items-center">
         <h2 class="reveal max-w-2xl font-display text-3xl font-bold leading-tight tracking-tight md:text-4xl">Tu próximo tema puede estar en las 100 ideas de tu carrera</h2>
-        <a href="#descargar" class="reveal brillo-boton shrink-0 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-8 py-4 shadow-lg shadow-amber-500/30 transition hover:-translate-y-0.5 font-display text-sm font-bold uppercase tracking-wide text-[#0B1D3A] hover:bg-amber-300">Descargar mis 100 temas</a>
+        <a href="#brochures" class="reveal brillo-boton shrink-0 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-8 py-4 shadow-lg shadow-amber-500/30 transition hover:-translate-y-0.5 font-display text-sm font-bold uppercase tracking-wide text-[#0B1D3A] hover:bg-amber-300">Ver los brochures</a>
       </div>
     </section>
   </main>
@@ -269,7 +355,9 @@ const h2 = "font-display text-3xl font-bold leading-tight tracking-tight text-[#
   .banco .brillo-boton { position: relative; overflow: hidden; }
   .banco .brillo-boton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.55) 50%, transparent 65%); transform: translateX(-120%); animation: barrido 3.2s ease-in-out infinite 1.5s; }
   @keyframes barrido { 0%, 60% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+  .banco .brochure:not([hidden]) { animation: entrada 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
   @media (prefers-reduced-motion: reduce) {
+    .banco .brochure,
     .banco .entrada, .banco .flotar, .banco .brillo, .banco .tema, .banco .brillo-boton::after { animation: none !important; }
     .banco .barra { transition: none; }
   }
@@ -328,8 +416,103 @@ const h2 = "font-display text-3xl font-bold leading-tight tracking-tight text-[#
   document.querySelectorAll<HTMLElement>("[data-elegir]").forEach((a) => a.addEventListener("click", () => { sel.value = a.dataset.elegir!; }));
 
   const estado = form.querySelector<HTMLElement>("[data-estado]")!;
+  const aviso = form.querySelector<HTMLElement>("[data-pendiente]")!;
   const boton = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+  const gracias = document.getElementById("gracias")!;
+  const botones = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-abrir]"));
   const avisar = (t: string) => { estado.textContent = t; estado.classList.remove("hidden"); };
+
+  // Acceso guardado en este navegador tras registrarse (30 días)
+  let token = "";
+  try {
+    const g = JSON.parse(localStorage.getItem("banco-acceso") || "null");
+    if (g && g.vence * 1000 > Date.now()) token = g.token;
+  } catch {}
+  const enlace = (slug: string, modo: string) => `${form.dataset.api}/api/banco-temas.php?carrera=${slug}&modo=${modo}&t=${encodeURIComponent(token)}`;
+  const activar = () => {
+    if (!token) return;
+    botones.forEach((a) => {
+      a.href = enlace(a.dataset.slug!, a.dataset.abrir!);
+      if (a.dataset.abrir === "ver") { a.target = "_blank"; a.rel = "noopener"; }
+    });
+    const ok = document.querySelector<HTMLElement>("[data-acceso]")!;
+    ok.classList.remove("hidden"); ok.classList.add("flex");
+  };
+  activar();
+
+  // Sin registro: lleva al formulario con la carrera ya elegida
+  let pendiente = "";
+  botones.forEach((a) => a.addEventListener("click", (e) => {
+    if (token) return;
+    e.preventDefault();
+    pendiente = a.dataset.abrir!;
+    sel.value = a.dataset.slug!;
+    aviso.textContent = `Completa tus datos para ${pendiente === "ver" ? "ver" : "descargar"} el brochure de ${sel.selectedOptions[0].textContent}.`;
+    aviso.classList.remove("hidden");
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+    form.querySelector<HTMLInputElement>("[name=nombre]")!.focus({ preventScroll: true });
+  }));
+
+  // Filtro: área + búsqueda sin tildes en el nombre de la carrera y en sus líneas de investigación
+  const limpio = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  const buscador = document.querySelector<HTMLInputElement>("[data-buscar]")!;
+  const areas = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-area-filtro]"));
+  const tarjetas = Array.from(document.querySelectorAll<HTMLElement>("[data-brochure]"));
+  const contador = document.querySelector<HTMLElement>("[data-contador]")!;
+  const limpiar = document.querySelector<HTMLButtonElement>("[data-limpiar]")!;
+  const vacio = document.querySelector<HTMLElement>("[data-vacio]")!;
+  let area = "";
+  const filtrar = () => {
+    const q = limpio(buscador.value);
+    let n = 0;
+    tarjetas.forEach((c) => {
+      const enNombre = limpio(c.dataset.nombre!).includes(q);
+      const categoria = q && !enNombre ? c.dataset.categorias!.split("|").find((x) => limpio(x).includes(q)) : undefined;
+      const visible = (!area || c.dataset.area === area) && (!q || enNombre || !!categoria);
+      c.hidden = !visible;
+      if (visible) n++;
+      const nota = c.querySelector<HTMLElement>("[data-coincide]")!;
+      nota.hidden = !categoria;
+      nota.textContent = categoria ? `Incluye: ${categoria}` : "";
+    });
+    contador.textContent = n === tarjetas.length ? `Mostrando ${n} brochures` : `Mostrando ${n} de ${tarjetas.length} brochures`;
+    limpiar.hidden = !q && !area;
+    vacio.hidden = n > 0;
+  };
+  const elegirArea = (id: string) => {
+    area = id;
+    areas.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.areaFiltro === id)));
+    filtrar();
+  };
+  areas.forEach((x) => x.addEventListener("click", () => elegirArea(x.dataset.areaFiltro!)));
+  buscador.addEventListener("input", filtrar);
+  limpiar.addEventListener("click", () => { buscador.value = ""; elegirArea(""); buscador.focus(); });
+
+  // Visor dentro de la página (computadoras). En celulares el PDF se abre en otra pestaña.
+  const visor = document.querySelector<HTMLDialogElement>("[data-visor]")!;
+  const marco = visor.querySelector<HTMLIFrameElement>("[data-visor-marco]")!;
+  const enPagina = () => navigator.pdfViewerEnabled !== false && window.matchMedia("(min-width: 1024px) and (pointer: fine)").matches;
+  const abrirVisor = (slug: string) => {
+    const nombre = tarjetas.find((c) => c.dataset.brochure === slug)!.dataset.nombre;
+    visor.querySelector("#visor-titulo")!.textContent = `Temas de tesis · ${nombre}`;
+    visor.querySelector<HTMLAnchorElement>("[data-visor-pestana]")!.href = enlace(slug, "ver");
+    visor.querySelector<HTMLAnchorElement>("[data-visor-bajar]")!.href = enlace(slug, "descargar");
+    marco.src = `${enlace(slug, "ver")}#view=FitH`;
+    visor.showModal();
+    document.documentElement.style.overflow = "hidden";
+  };
+  visor.querySelector("[data-visor-cerrar]")!.addEventListener("click", () => visor.close());
+  visor.addEventListener("click", (e) => { if (e.target === visor) visor.close(); }); // clic fuera
+  visor.addEventListener("close", () => { marco.removeAttribute("src"); document.documentElement.style.overflow = ""; });
+  const verSiSePuede = (e: MouseEvent, slug: string) => {
+    if (!token || !enPagina() || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    abrirVisor(slug);
+  };
+  botones.filter((a) => a.dataset.abrir === "ver").forEach((a) => a.addEventListener("click", (e) => verSiSePuede(e, a.dataset.slug!)));
+  const verRegistrado = gracias.querySelector<HTMLAnchorElement>("[data-ver]")!;
+  verRegistrado.addEventListener("click", (e) => verSiSePuede(e, verRegistrado.dataset.slug!));
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const fd = new FormData(form);
@@ -342,29 +525,30 @@ const h2 = "font-display text-3xl font-bold leading-tight tracking-tight text-[#
     }
     estado.classList.add("hidden");
     boton.disabled = true;
-    boton.textContent = "Preparando tu PDF…";
+    boton.textContent = "Registrando…";
     try {
       const res = await fetch(`${form.dataset.api}/api/banco-temas.php`, { method: "POST", body: fd });
-      if (!res.ok || !(res.headers.get("Content-Type") || "").includes("pdf")) {
-        const j = await res.json().catch(() => null);
-        avisar(j?.error || "No pudimos generar tu descarga. Inténtalo de nuevo en unos minutos.");
-        return;
-      }
-      const url = URL.createObjectURL(await res.blob());
-      const nombre = `banco-temas-tesis-${fd.get("carrera")}.pdf`;
-      const a = Object.assign(document.createElement("a"), { href: url, download: nombre });
-      document.body.append(a); a.click(); a.remove();
-      const g = document.getElementById("gracias")!;
-      g.querySelector("[data-carrera]")!.textContent = sel.selectedOptions[0].textContent;
-      Object.assign(g.querySelector<HTMLAnchorElement>("[data-descarga]")!, { href: url, download: nombre });
+      const j = await res.json().catch(() => null);
+      if (!j?.ok) { avisar(j?.error || "No pudimos registrar tus datos. Inténtalo de nuevo en unos minutos."); return; }
+      token = j.token;
+      try { localStorage.setItem("banco-acceso", JSON.stringify({ token: j.token, vence: j.vence })); } catch {}
+      activar();
+      const slug = String(fd.get("carrera"));
+      gracias.querySelector("[data-carrera]")!.textContent = sel.selectedOptions[0].textContent;
+      Object.assign(verRegistrado, { href: enlace(slug, "ver") }).dataset.slug = slug;
+      gracias.querySelector<HTMLAnchorElement>("[data-bajar]")!.href = enlace(slug, "descargar");
       form.classList.add("hidden");
-      g.classList.remove("hidden");
-      g.focus();
+      gracias.classList.remove("hidden");
+      gracias.focus({ preventScroll: true });
+      gracias.scrollIntoView({ behavior: "smooth", block: "center" });
+      // Se completa lo que la persona pidió. En celular, "Ver" necesita su clic para abrir la pestaña.
+      if (pendiente === "descargar") location.href = enlace(slug, "descargar");
+      else if (pendiente === "ver" && enPagina()) abrirVisor(slug);
     } catch {
       avisar("No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.");
     } finally {
       boton.disabled = false;
-      boton.textContent = "Descargar mis 100 temas en PDF";
+      boton.textContent = "Quiero ver mi brochure";
     }
   });
 </script>

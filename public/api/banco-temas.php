@@ -3,7 +3,8 @@
 // 1) Valida el formulario (nombre, WhatsApp, correo, carrera, situación de la tesis).
 // 2) Guarda el registro en api/data/banco-temas-registros.csv (no se envía a la hoja de Google)
 //    y avisa a BT_AVISO (informes@asesorestesisperu.com).
-// 3) Responde con el PDF de la carrera (api/data/banco-temas/<carrera>.pdf, bloqueado a la web).
+// 3) Responde con un acceso temporal (token). Con él, GET ?carrera=…&t=…&modo=ver|descargar entrega el
+//    brochure (api/data/banco-temas/<carrera>.pdf, bloqueado a la web). Un registro sirve para todas las carreras.
 require_once __DIR__ . '/config.php';
 date_default_timezone_set('America/Lima');
 
@@ -21,6 +22,52 @@ const BT_CARRERAS = [
 ];
 const BT_SITUACIONES = ['En cero, recién iniciando', 'Plan de tesis aprobado', 'Plan aprobado y avanzando el informe', 'Levantamiento de observaciones'];
 const BT_COLUMNAS = ['Fecha', 'Nombre', 'WhatsApp', 'Correo', 'Carrera', 'Situación de la tesis', 'Acepta privacidad', 'Acepta promociones'];
+const BT_SECRETO = __DIR__ . '/data/.banco-secreto'; // se crea solo en el servidor (carpeta bloqueada)
+const BT_VIGENCIA = 2592000; // 30 días
+
+/** Clave para firmar los accesos. Se genera en el primer uso. */
+function bt_secreto(): string
+{
+    if (!is_file(BT_SECRETO)) {
+        if (!is_dir(dirname(BT_SECRETO))) @mkdir(dirname(BT_SECRETO), 0750, true);
+        $f = @fopen(BT_SECRETO, 'x'); // 'x': solo el primero escribe
+        if ($f) { fwrite($f, bin2hex(random_bytes(32))); fclose($f); }
+    }
+    $k = trim((string)@file_get_contents(BT_SECRETO));
+    if (strlen($k) < 32) json_response(500, ['ok' => false, 'error' => 'No pudimos preparar tu acceso. Inténtalo en unos minutos.']);
+    return $k;
+}
+function bt_firmar(int $vence): string { return $vence . '.' . hash_hmac('sha256', (string)$vence, bt_secreto()); }
+function bt_valido(string $t): bool
+{
+    $p = explode('.', $t, 2);
+    return count($p) === 2 && ctype_digit($p[0]) && (int)$p[0] > time() && hash_equals(bt_firmar((int)$p[0]), $t);
+}
+
+// ---- Ver o descargar un brochure con un acceso válido
+if ($_SERVER['REQUEST_METHOD'] === 'GET' || $_SERVER['REQUEST_METHOD'] === 'HEAD') {
+    $carrera = is_string($_GET['carrera'] ?? null) ? $_GET['carrera'] : '';
+    $t = is_string($_GET['t'] ?? null) ? $_GET['t'] : '';
+    $pdf = BT_PDFS . '/' . $carrera . '.pdf';
+    if (!isset(BT_CARRERAS[$carrera]) || !is_file($pdf)) json_response(404, ['ok' => false, 'error' => 'Brochure no encontrado.']);
+    if (!bt_valido($t)) {
+        http_response_code(403);
+        header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Completa el formulario</title>'
+            . '<body style="font-family:Arial,sans-serif;text-align:center;padding:60px 20px;color:#0B1D3A"><h1>Completa el formulario para ver este brochure</h1>'
+            . '<p><a target="_top" href="' . SITE_URL . '/banco-temas-tesis/#descargar" style="display:inline-block;margin-top:12px;background:#fbbf24;color:#0B1D3A;padding:14px 26px;border-radius:999px;font-weight:bold;text-decoration:none">Ir al formulario</a></p>';
+        exit;
+    }
+    $disp = ($_GET['modo'] ?? '') === 'descargar' ? 'attachment' : 'inline';
+    header('Content-Type: application/pdf');
+    header('Content-Disposition: ' . $disp . '; filename="brochure-temas-tesis-' . $carrera . '.pdf"');
+    header('Content-Length: ' . filesize($pdf));
+    header('Cache-Control: private, max-age=3600');
+    header('X-Robots-Tag: noindex');
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') readfile($pdf);
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') json_response(204, []);
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_response(405, ['ok' => false, 'error' => 'Método no permitido.']);
@@ -76,12 +123,6 @@ foreach (array_combine(BT_COLUMNAS, $fila) as $k => $v) {
 }
 enviar_correo(BT_AVISO, '[Banco de temas] ' . $nombre . ' — ' . BT_CARRERAS[$carrera], $html . '</table>', $correo);
 
-// ---- Entrega del PDF
-header('Content-Type: application/pdf');
-header('Content-Disposition: attachment; filename="banco-temas-tesis-' . $carrera . '.pdf"');
-header('Content-Length: ' . filesize($pdf));
-header('Cache-Control: no-store');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Expose-Headers: Content-Disposition');
-readfile($pdf);
-exit;
+// ---- Acceso a los brochures
+$vence = time() + BT_VIGENCIA;
+json_response(200, ['ok' => true, 'token' => bt_firmar($vence), 'vence' => $vence]);

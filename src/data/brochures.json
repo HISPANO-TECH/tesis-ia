@@ -1,0 +1,80 @@
+{
+ "administracion": {
+  "paginas": 51,
+  "mb": 0.8,
+  "ancho": 480,
+  "alto": 679
+ },
+ "contabilidad": {
+  "paginas": 52,
+  "mb": 0.7,
+  "ancho": 480,
+  "alto": 679
+ },
+ "marketing-negocios-internacionales": {
+  "paginas": 53,
+  "mb": 0.9,
+  "ancho": 480,
+  "alto": 679
+ },
+ "ingenieria-civil": {
+  "paginas": 45,
+  "mb": 0.9,
+  "ancho": 480,
+  "alto": 679
+ },
+ "ingenieria-industrial": {
+  "paginas": 47,
+  "mb": 1.1,
+  "ancho": 480,
+  "alto": 679
+ },
+ "ingenieria-sistemas": {
+  "paginas": 50,
+  "mb": 1.1,
+  "ancho": 480,
+  "alto": 679
+ },
+ "ingenieria-ambiental": {
+  "paginas": 51,
+  "mb": 0.9,
+  "ancho": 480,
+  "alto": 679
+ },
+ "psicologia": {
+  "paginas": 52,
+  "mb": 0.8,
+  "ancho": 480,
+  "alto": 679
+ },
+ "medicina-humana": {
+  "paginas": 52,
+  "mb": 0.8,
+  "ancho": 480,
+  "alto": 679
+ },
+ "enfermeria": {
+  "paginas": 53,
+  "mb": 0.8,
+  "ancho": 480,
+  "alto": 679
+ },
+ "derecho": {
+  "paginas": 51,
+  "mb": 0.8,
+  "ancho": 480,
+  "alto": 679
+ },
+ "educacion": {
+  "paginas": 52,
+  "mb": 0.8,
+  "ancho": 480,
+  "alto": 679
+ },
+ "ciencias-comunicacion": {
+  "paginas": 50,
+  "mb": 0.7,
+  "ancho": 480,
+  "alto": 679
+ }
+}
