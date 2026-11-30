@@ -130,6 +130,7 @@ const link = "font-semibold text-[#1e3a8a] underline dark:text-amber-300";
   };
 
   const mostrarExito = (nombre: string, json: any, foco: HTMLElement) => {
+    if (typeof (window as any).fbq === "function") (window as any).fbq("track", "CompleteRegistration");
     document.querySelectorAll<HTMLElement>("[data-nv-root]").forEach((root) => {
       const ok = (root.querySelector("template[data-nv-ok]") as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLElement;
       ok.querySelector("[data-ok-titulo]")!.textContent = `¡Listo, ${nombre}! Tu inscripción quedó registrada`;
