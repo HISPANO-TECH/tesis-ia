@@ -25,12 +25,7 @@ const link = "font-semibold text-[#1e3a8a] underline dark:text-amber-300";
         <input id={id("nombre")} name="nombre" type="text" autocomplete="name" maxlength="120" required class={input} />
         <p data-error="nombre" class={err}>Escribe tus nombres y apellidos.</p>
       </div>
-      <div>
-        <label for={id("dni")} class={label}>DNI</label>
-        <input id={id("dni")} name="dni" type="text" inputmode="numeric" maxlength="8" required class={input} />
-        <p data-error="dni" class={err}>El DNI tiene 8 dígitos.</p>
-      </div>
-      <div>
+      <div class="sm:col-span-2">
         <label for={id("celular")} class={label}>Celular</label>
         <input id={id("celular")} name="celular" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="15" required placeholder="9XX XXX XXX" class={input} />
         <p data-error="celular" class={err}>Son 9 dígitos y empieza con 9.</p>
@@ -118,7 +113,6 @@ const link = "font-semibold text-[#1e3a8a] underline dark:text-amber-300";
 <script>
   const REGLAS: Record<string, (fd: FormData) => boolean> = {
     nombre: (fd) => { const n = String(fd.get("nombre")).trim(); return n.length >= 5 && n.includes(" "); },
-    dni: (fd) => /^\d{8}$/.test(String(fd.get("dni"))),
     celular: (fd) => /^9\d{8}$/.test(String(fd.get("celular"))),
     email: (fd) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(fd.get("email")).trim()),
     distrito: (fd) => !!fd.get("distrito"),
@@ -166,7 +160,6 @@ const link = "font-semibold text-[#1e3a8a] underline dark:text-amber-300";
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const fd = new FormData(form);
-      fd.set("dni", String(fd.get("dni")).replace(/\D/g, ""));
       let cel = String(fd.get("celular")).replace(/\D/g, "");
       if (cel.length === 11 && cel.startsWith("51")) cel = cel.slice(2);
       fd.set("celular", cel);

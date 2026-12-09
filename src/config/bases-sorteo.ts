@@ -3,7 +3,7 @@
 // docs/navidad/Navidad-TesisIA-04-Analisis-legal.docx.
 import { AVISO_PLATAFORMAS } from "./navidad";
 
-export const BASES_VERSION = "26 de noviembre de 2026";
+export const BASES_VERSION = "30 de noviembre de 2026";
 type Bloque = { p?: string; ul?: string[]; ol?: string[] };
 export const BASES: { id: string; titulo: string; bloques: Bloque[] }[] = [
   { id: "organizador", titulo: "Organizador", bloques: [
@@ -44,7 +44,7 @@ export const BASES: { id: string; titulo: string; bloques: Bloque[] }[] = [
   { id: "datos", titulo: "Datos personales", bloques: [
     { p: "Mate Fácil E.I.R.L. trata los datos que entregas de la siguiente manera:" },
     { ul: [
-      "Datos recopilados: nombres y apellidos, DNI, correo electrónico, celular, especialidad, distrito de residencia, condición académica y situación de la tesis. El documento que acredita la condición académica se solicita solo a los ganadores.",
+      "Datos recopilados: nombres y apellidos, correo electrónico, celular, especialidad, distrito de residencia, condición académica y situación de la tesis. El documento que acredita la condición académica se solicita solo a los ganadores.",
       "Finalidad: administrar el sorteo, verificar la situación académica de los participantes en bases de datos académicas como la de SUNEDU, contactar a los ganadores y coordinar la entrega del premio.",
       "Promociones: solo si marcas la casilla correspondiente, que viene desmarcada por defecto, aceptas recibir comunicaciones comerciales.",
       "Conservación: los datos se conservan por el tiempo necesario para cumplir estas finalidades y las obligaciones legales aplicables.",

@@ -49,6 +49,6 @@ function respuesta(obj) {
 }
 ```
 
-Las columnas DNI y Celular se guardan como texto para conservar los ceros iniciales.
+La columna DNI queda vacía: el formulario ya no lo pide (se conserva para no desordenar las filas anteriores).
 
 El banco de temas (`/banco-temas-tesis/`) no usa la hoja: sus registros quedan solo en `api/data/banco-temas-registros.csv`.

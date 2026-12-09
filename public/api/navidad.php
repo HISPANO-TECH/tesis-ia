@@ -1,7 +1,8 @@
 <?php
 // public/api/navidad.php — Inscripción al sorteo de 25 canastas navideñas (tesis-ia.com/navidad).
 // 1) Valida los seis campos y las aceptaciones (mismas opciones que src/config/navidad.ts).
-// 2) Una inscripción por persona: DNI, celular y correo no se repiten.
+// 2) Una inscripción por persona: celular y correo no se repiten. Ya no se pide DNI; la columna
+//    'dni' se deja vacía para no desordenar el CSV ni la hoja de Google.
 // 3) Guarda en api/data/sorteo-participantes.csv (carpeta bloqueada por .htaccess) y, si está configurada,
 //    envía la fila a la hoja de Google (NAV_SHEETS_URL). sorteo-inscritos.csv (versión anterior del
 //    formulario) solo se lee, para no duplicar personas ni códigos.
@@ -24,7 +25,7 @@ const NAV_GRUPO_WHATSAPP = 'https://chat.whatsapp.com/HnU4lUD2Owk2T50dQySSSD';
 // Mismas fechas que src/config/navidad.ts y src/config/bases-sorteo.ts
 const NAV_CIERRE = '2026-12-19T19:30:00-05:00';
 const NAV_SORTEO_TEXTO = 'sábado 19 de diciembre de 2026, 8:00 p. m. (hora de Perú)';
-const NAV_BASES_VERSION = '2026-11-26';
+const NAV_BASES_VERSION = '2026-11-30';
 const NAV_ESPECIALIDADES = [
     'Administración de Empresas', 'Contabilidad', 'Marketing y Negocios Internacionales', 'Ingeniería Civil', 'Ingeniería Industrial',
     'Ingeniería de Sistemas / Cómputo', 'Ingeniería Ambiental', 'Psicología', 'Medicina Humana', 'Enfermería', 'Derecho',
@@ -65,7 +66,6 @@ $clean = function ($v, int $max = 160): string {
     return mb_substr(trim((string)preg_replace('/\s+/u', ' ', strip_tags($v))), 0, $max);
 };
 $nombre    = $clean($input['nombre'] ?? '', 120);
-$dni       = preg_replace('/\D/', '', $clean($input['dni'] ?? '', 20));
 $email     = mb_strtolower($clean($input['email'] ?? '', 160));
 $celular   = preg_replace('/\D/', '', $clean($input['celular'] ?? '', 30));
 if (strlen($celular) === 11 && strpos($celular, '51') === 0) $celular = substr($celular, 2);
@@ -77,7 +77,6 @@ $promos    = !empty($input['acepta_promos']);
 
 $errores = [];
 if (mb_strlen($nombre) < 5 || strpos($nombre, ' ') === false) $errores['nombre'] = 'Escribe tus nombres y apellidos.';
-if (!preg_match('/^\d{8}$/', $dni))                 $errores['dni'] = 'El DNI tiene 8 dígitos.';
 if (!is_valid_email($email))                        $errores['email'] = 'Correo inválido.';
 if (!preg_match('/^9\d{8}$/', $celular))            $errores['celular'] = 'Celular peruano inválido.';
 if (!in_array($distrito, NAV_DISTRITOS, true))      $errores['distrito'] = 'Selecciona tu distrito.';
@@ -108,12 +107,12 @@ if (!$fh || !flock($fh, LOCK_EX)) {
 }
 $ultimo = 0;
 $previo = null;
-// Versión anterior del formulario: mismas columnas iniciales (código, fecha, nombre, dni, email, celular)
+// Versión anterior del formulario: mismas columnas iniciales (código, fecha, nombre, dni sin uso, email, celular)
 if (is_file(NAV_CSV_ANTERIOR) && ($fa = @fopen(NAV_CSV_ANTERIOR, 'r'))) {
     while (($row = fgetcsv($fa, 0, ',', '"', '')) !== false) {
         if ($row === [null] || ($row[0] ?? '') === 'codigo') continue;
         $ultimo = max($ultimo, (int)preg_replace('/\D/', '', $row[0] ?? ''));
-        if (!$previo && (($row[3] ?? '') === $dni || ($row[4] ?? '') === $email || ($row[5] ?? '') === $celular)) $previo = $row;
+        if (!$previo && (($row[4] ?? '') === $email || ($row[5] ?? '') === $celular)) $previo = $row;
     }
     fclose($fa);
 }
@@ -121,7 +120,7 @@ rewind($fh);
 while (($row = fgetcsv($fh, 0, ',', '"', '')) !== false) {
     if ($row === [null] || ($row[0] ?? '') === 'codigo') continue;
     $ultimo = max($ultimo, (int)preg_replace('/\D/', '', $row[0] ?? ''));
-    if (!$previo && (($row[3] ?? '') === $dni || ($row[4] ?? '') === $email || ($row[5] ?? '') === $celular)) $previo = $row;
+    if (!$previo && (($row[4] ?? '') === $email || ($row[5] ?? '') === $celular)) $previo = $row;
 }
 if ($previo) {
     flock($fh, LOCK_UN);
@@ -129,7 +128,7 @@ if ($previo) {
     // La confirmación se reenvía solo al correo con el que se inscribió; aquí no se muestran sus datos.
     nav_enviar_confirmacion($previo[4], explode(' ', ltrim($previo[2], "'"))[0], $previo[0]);
     json_response(409, ['ok' => false, 'duplicado' => true,
-        'error' => 'Ya existe una inscripción con este DNI, correo o celular. Reenviamos la confirmación al correo registrado.']);
+        'error' => 'Ya existe una inscripción con este correo o celular. Reenviamos la confirmación al correo registrado.']);
 }
 $codigo = sprintf('HT-%04d', $ultimo + 1);
 $fecha = date('Y-m-d H:i:s');
@@ -138,7 +137,7 @@ if (ftell($fh) === 0) {
     fputcsv($fh, ['codigo', 'fecha', 'nombre', 'dni', 'email', 'celular', 'distrito', 'condicion_academica',
                   'declara_requisitos', 'acepta_bases_version', 'acepta_promociones', 'especialidad', 'situacion_tesis'], ',', '"', '');
 }
-$fila = [$codigo, $fecha, $nombre, $dni, $email, $celular, $distrito, $condicion,
+$fila = [$codigo, $fecha, $nombre, '', $email, $celular, $distrito, $condicion,
     'si', NAV_BASES_VERSION, $promos ? 'si' : 'no', $especialidad, $situacion];
 $escrito = fputcsv($fh, array_map($csvSafe, $fila), ',', '"', '');
 $escrito = fflush($fh) && $escrito;
@@ -147,7 +146,7 @@ fclose($fh);
 if (!$escrito) json_response(500, ['ok' => false, 'error' => 'No pudimos registrar tu inscripción. Inténtalo en unos minutos.']);
 
 // ---- Aviso interno (no bloquea la inscripción si falla) ----
-$filas = ['Código' => $codigo, 'Nombre' => $nombre, 'DNI' => $dni, 'Correo' => $email, 'Celular' => '+51 ' . $celular,
+$filas = ['Código' => $codigo, 'Nombre' => $nombre, 'Correo' => $email, 'Celular' => '+51 ' . $celular,
     'Especialidad' => $especialidad, 'Distrito' => $distrito, 'Condición académica' => $condicion, 'Situación de la tesis' => $situacion, 'Acepta promociones' => $promos ? 'Sí' : 'No', 'Fecha' => $fecha];
 $html = '<table style="font-family:Arial,sans-serif;border-collapse:collapse">';
 foreach ($filas as $k => $v) {
