@@ -1,12 +1,18 @@
 <?php
 // public/api/banco-temas.php — Lead magnet "Banco de temas de tesis 2027-2030".
 // 1) Valida el formulario (nombre, WhatsApp, correo, carrera, situación de la tesis).
-// 2) Guarda el registro en api/data/banco-temas-registros.csv (no se envía a la hoja de Google)
-//    y avisa a BT_AVISO (informes@asesorestesisperu.com).
+// 2) Guarda el registro en api/data/banco-temas-registros.csv, lo envía a la pestaña "Banco de temas" de la
+//    hoja de Google (la misma del sorteo; ver docs/navidad/google-sheets-participantes.md) y avisa a BT_AVISO
+//    (informes@asesorestesisperu.com).
 // 3) Responde con un acceso temporal (token). Con él, GET ?carrera=…&t=…&modo=ver|descargar entrega el
 //    brochure (api/data/banco-temas/<carrera>.pdf, bloqueado a la web). Un registro sirve para todas las carreras.
 require_once __DIR__ . '/config.php';
 date_default_timezone_set('America/Lima');
+// URL y clave de la hoja de Google: las mismas del sorteo, en api/sheets-config.php (fuera del repositorio).
+// Si no existe, el registro queda solo en el CSV.
+if (is_file(__DIR__ . '/sheets-config.php')) require_once __DIR__ . '/sheets-config.php';
+if (!defined('NAV_SHEETS_URL')) define('NAV_SHEETS_URL', '');
+if (!defined('NAV_SHEETS_CLAVE')) define('NAV_SHEETS_CLAVE', '');
 
 const BT_CSV = __DIR__ . '/data/banco-temas-registros.csv';
 const BT_PDFS = __DIR__ . '/data/banco-temas';
@@ -42,6 +48,30 @@ function bt_valido(string $t): bool
 {
     $p = explode('.', $t, 2);
     return count($p) === 2 && ctype_digit($p[0]) && (int)$p[0] > time() && hash_equals(bt_firmar((int)$p[0]), $t);
+}
+
+/**
+ * Envía el registro a la pestaña "Banco de temas" de la hoja de Google. Va en el campo "banco" (no "fila"),
+ * así el Apps Script lo separa de las inscripciones del sorteo. Si falla, solo se anota: el registro ya está en el CSV.
+ */
+function bt_enviar_a_hoja(array $fila): void
+{
+    if (NAV_SHEETS_URL === '') return;
+    $cuerpo = json_encode(['clave' => NAV_SHEETS_CLAVE, 'banco' => $fila], JSON_UNESCAPED_UNICODE);
+    $res = false;
+    if (function_exists('curl_init')) {
+        $c = curl_init(NAV_SHEETS_URL);
+        curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $cuerpo, CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json'], CURLOPT_TIMEOUT => 6, CURLOPT_FOLLOWLOCATION => true]);
+        $res = curl_exec($c);
+        curl_close($c);
+    } else {
+        $res = @file_get_contents(NAV_SHEETS_URL, false, stream_context_create(['http' => ['method' => 'POST',
+            'header' => "Content-Type: application/json\r\n", 'content' => $cuerpo, 'timeout' => 6]]));
+    }
+    if ($res === false || strpos((string)$res, '"ok":true') === false) {
+        @file_put_contents(sys_get_temp_dir() . '/sheets_errors.log', '[' . date('c') . '] FAIL hoja banco ' . $fila[0] . PHP_EOL, FILE_APPEND);
+    }
 }
 
 // ---- Ver o descargar un brochure con un acceso válido
@@ -114,6 +144,7 @@ fputcsv($fh, $fila, ',', '"', '');
 fflush($fh);
 flock($fh, LOCK_UN);
 fclose($fh);
+bt_enviar_a_hoja($fila);
 
 // ---- Aviso a BT_AVISO (si falla, el registro igual quedó en el CSV)
 $html = '<table style="font-family:Arial,sans-serif;border-collapse:collapse">';
